@@ -29,7 +29,7 @@ jobs:
     timeout-minutes: 10
     steps:
       - name: Open the bump pull request
-        uses: cloudsmith-io/cloudsmith-cli/.github/actions/open-cli-bump-pr@34f5fd967daaab552a66dd9a890d550c47a39b0c # master
+        uses: cloudsmith-io/cloudsmith-cli/.github/actions/open-cli-bump-pr@15c6b4d0c3b8f4c33ffcc3378662c1b57c724216 # v1.32.0
         with:
           version: ${{ github.event.client_payload.version || inputs.version }}
           bump-command: bash scripts/bump-cli-version.sh "$VERSION"
