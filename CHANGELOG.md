@@ -7,6 +7,13 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 ---
+
+## [3.4.0] - 2026-12-04
+---
+### Changed
+
+- Pin the default `cli-version` to Cloudsmith CLI 1.32.1.
+
 ### Fixed
 
 - A Cloudsmith CLI release with a new major version now releases a new major version of the action. For example, Cloudsmith CLI 2.0.0 releases `v4`, and the `v3` tag keeps Cloudsmith CLI 1.x.
