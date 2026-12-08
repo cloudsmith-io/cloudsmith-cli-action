@@ -423,3 +423,51 @@ jobs:
       - name: whoami from PATH
         shell: bash
         run: cloudsmith whoami
+
+  test-outputs-only:
+    name: Outputs only (${{ matrix.os }})
+    needs: auth-gate
+    if: needs.auth-gate.outputs.has-api-key == 'true'
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-latest, windows-latest]
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 15
+    steps:
+      - name: Checkout
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Install and authenticate
+        id: setup
+        uses: $/
+        with:
+          api-key: ${{ secrets.CLOUDSMITH_API_KEY }}
+          export-auth-token: "true"
+          configure-environment: "false"
+          verify-auth: "true"
+
+      - name: Check that later steps get no CLI or credential
+        shell: bash
+        run: |
+          set -euo pipefail
+          if env | grep -q '^CLOUDSMITH_'; then
+            echo "A CLOUDSMITH_ variable reached the job environment" >&2
+            exit 1
+          fi
+          if command -v cloudsmith; then
+            echo "The CLI is on PATH" >&2
+            exit 1
+          fi
+
+      - name: whoami with the outputs
+        shell: bash
+        env:
+          CLI_PATH: ${{ steps.setup.outputs.cli-path }}
+          CLOUDSMITH_API_KEY: ${{ steps.setup.outputs.oidc-token }}
+        run: |
+          set -euo pipefail
+          test -n "$CLOUDSMITH_API_KEY"
+          "$CLI_PATH" whoami
