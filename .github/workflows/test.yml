@@ -426,10 +426,8 @@ jobs:
 
   test-outputs-only:
     name: Outputs only (${{ matrix.os }})
-    if: vars.CLOUDSMITH_NAMESPACE != '' && vars.CLOUDSMITH_SERVICE_SLUG != ''
-    permissions:
-      contents: read
-      id-token: write # the CLI exchanges the ID token for a Cloudsmith token
+    needs: auth-gate
+    if: needs.auth-gate.outputs.has-api-key == 'true'
     strategy:
       fail-fast: false
       matrix:
@@ -446,8 +444,7 @@ jobs:
         id: setup
         uses: $/
         with:
-          oidc-namespace: ${{ vars.CLOUDSMITH_NAMESPACE }}
-          oidc-service-slug: ${{ vars.CLOUDSMITH_SERVICE_SLUG }}
+          api-key: ${{ secrets.CLOUDSMITH_API_KEY }}
           export-auth-token: "true"
           configure-environment: "false"
           verify-auth: "true"
