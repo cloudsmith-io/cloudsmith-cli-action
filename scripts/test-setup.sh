@@ -40,6 +40,7 @@ export INPUT_CLI_VERSION=latest INPUT_INSTALL_DIRECTORY="" INPUT_API_KEY=""
 export INPUT_OIDC_NAMESPACE=test-org INPUT_OIDC_SERVICE_SLUG=pull-only INPUT_OIDC_AUDIENCE=""
 export INPUT_API_HOST="" INPUT_API_PROXY="" INPUT_API_SSL_VERIFY="" INPUT_API_USER_AGENT=""
 export INPUT_VERIFY_AUTH=true INPUT_EXPORT_AUTH_TOKEN=true INPUT_OIDC_AUTH_ONLY=false
+export INPUT_CONFIGURE_ENVIRONMENT=true
 unset CLOUDSMITH_API_KEY
 
 run_setup() {
@@ -99,4 +100,27 @@ export INPUT_API_KEY="" INPUT_OIDC_NAMESPACE=test-org INPUT_OIDC_SERVICE_SLUG=al
 export INPUT_OIDC_AUTH_ONLY=true
 run_setup token-alias-service
 test "$(cat "$test_root/exchanges.log")" = $'pull-only\npush-capable\nalias-service'
+
+# Without configure-environment, later steps get no PATH entry and no
+# CLOUDSMITH_* variables. The results are step outputs only.
+export INPUT_OIDC_AUTH_ONLY=false INPUT_EXPORT_AUTH_TOKEN=true INPUT_CONFIGURE_ENVIRONMENT=false
+export INPUT_OIDC_SERVICE_SLUG=outputs-only INPUT_API_HOST=api.example.invalid
+unset CLOUDSMITH_API_KEY CLOUDSMITH_USERNAME CLOUDSMITH_WORKSPACE CLOUDSMITH_SERVICE_SLUG
+unset CLOUDSMITH_OIDC_AUDIENCE CLOUDSMITH_API_HOST
+: > "$GITHUB_ENV"
+: > "$GITHUB_OUTPUT"
+: > "$GITHUB_PATH"
+bash "$setup_script"
+test ! -s "$GITHUB_ENV"
+test ! -s "$GITHUB_PATH"
+test "$(tail -n 1 "$test_root/verified.log")" = token-outputs-only
+grep -Fx "oidc-token=token-outputs-only" "$GITHUB_OUTPUT"
+grep -Fx "cli-path=$test_root/bin/cloudsmith" "$GITHUB_OUTPUT"
+
+export INPUT_CONFIGURE_ENVIRONMENT=maybe
+if bash "$setup_script" > "$test_root/bad-configure.log" 2>&1; then
+  echo "An invalid configure-environment value was accepted" >&2
+  exit 1
+fi
+grep -F 'configure-environment must be true or false' "$test_root/bad-configure.log"
 echo "Bash setup tests passed"

@@ -78,6 +78,7 @@ switch ($args -join ' ') {
   $env:INPUT_VERIFY_AUTH = 'true'
   $env:INPUT_EXPORT_AUTH_TOKEN = 'true'
   $env:INPUT_OIDC_AUTH_ONLY = 'false'
+  $env:INPUT_CONFIGURE_ENVIRONMENT = 'true'
   $env:CLOUDSMITH_API_KEY = $null
 
   Invoke-SetupTest 'token-pull-only'
@@ -119,6 +120,32 @@ switch ($args -join ' ') {
   $env:INPUT_OIDC_AUTH_ONLY = 'true'
   Invoke-SetupTest 'token-alias-service'
   Assert-Equal ((Get-Content "$testRoot/exchanges.log") -join ',') 'pull-only,push-capable,alias-service'
+
+  # Without configure-environment, later steps get no PATH entry and no
+  # CLOUDSMITH_* variables. The results are step outputs only.
+  $env:INPUT_OIDC_AUTH_ONLY = 'false'
+  $env:INPUT_EXPORT_AUTH_TOKEN = 'true'
+  $env:INPUT_CONFIGURE_ENVIRONMENT = 'false'
+  $env:INPUT_OIDC_SERVICE_SLUG = 'outputs-only'
+  $env:INPUT_API_HOST = 'api.example.invalid'
+  foreach ($name in 'CLOUDSMITH_API_KEY', 'CLOUDSMITH_USERNAME', 'CLOUDSMITH_WORKSPACE', 'CLOUDSMITH_SERVICE_SLUG', 'CLOUDSMITH_OIDC_AUDIENCE', 'CLOUDSMITH_API_HOST') {
+    Remove-Item "Env:$name" -ErrorAction SilentlyContinue
+  }
+  foreach ($file in $env:GITHUB_ENV, $env:GITHUB_OUTPUT, $env:GITHUB_PATH) {
+    Set-Content -LiteralPath $file -Value $null
+  }
+  & (Join-Path $PSHOME 'pwsh') -NoProfile -File $setupScript
+  Assert-Equal $LASTEXITCODE 0
+  Assert-Equal (Get-Item $env:GITHUB_ENV).Length 0
+  Assert-Equal (Get-Item $env:GITHUB_PATH).Length 0
+  Assert-Equal (Get-Content (Join-Path $testRoot 'verified.log') | Select-Object -Last 1) 'token-outputs-only'
+  Assert-Equal ((Get-Content $env:GITHUB_OUTPUT) -contains 'oidc-token=token-outputs-only') $true
+  Assert-Equal ((Get-Content $env:GITHUB_OUTPUT) -contains "cli-path=$(Join-Path (Join-Path $testRoot 'bin') 'cloudsmith.ps1')") $true
+
+  $env:INPUT_CONFIGURE_ENVIRONMENT = 'maybe'
+  $badConfigureOutput = & (Join-Path $PSHOME 'pwsh') -NoProfile -File $setupScript 2>&1 | Out-String
+  Assert-Equal ($LASTEXITCODE -ne 0) $true
+  Assert-Equal ($badConfigureOutput.Contains('configure-environment must be true or false')) $true
   Write-Output 'PowerShell setup tests passed'
 }
 finally {

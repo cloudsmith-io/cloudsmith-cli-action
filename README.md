@@ -110,6 +110,7 @@ An authentication method is required: provide `api-key`, or provide both `oidc-n
 | `oidc-audience` | Audience requested for the GitHub OIDC token | No | `https://github.com/{repository-owner}` |
 | `export-auth-token` | Resolve the effective credential through `cloudsmith credential-helper generic`, export its password as `CLOUDSMITH_API_KEY`, and export its username as `CLOUDSMITH_USERNAME` (requires CLI 1.21.0+) | No | `false` |
 | `oidc-auth-only` | Deprecated alias for `export-auth-token`; when `true`, it enables the same credential-helper flow | No | `false` |
+| `configure-environment` | Add the CLI to `PATH` and export the `CLOUDSMITH_*` variables for later steps. Set to `false` to get the results from the step outputs only | No | `true` |
 
 ### API configuration inputs
 
@@ -127,7 +128,7 @@ An authentication method is required: provide `api-key`, or provide both `oidc-n
 | `cli-version` | Resolved Cloudsmith CLI version |
 | `target` | Resolved binary target, such as `linux-x86_64-gnu` |
 | `cli-path` | Absolute path to the Cloudsmith CLI executable |
-| `bin-directory` | Directory added to `PATH` for later steps |
+| `bin-directory` | Directory of the CLI executable, added to `PATH` for later steps when `configure-environment` is `true` |
 | `oidc-token` | Effective authentication token resolved when `export-auth-token` or its `oidc-auth-only` alias is enabled (masked in logs; retained for compatibility) |
 
 Access an output through the action step's `id`:
@@ -146,6 +147,23 @@ steps:
 ## Environment variables
 
 The action configures later steps by exporting the environment variables that correspond to the supplied inputs.
+
+Set `configure-environment: "false"` to keep the CLI off `PATH` and the `CLOUDSMITH_*` variables out of the job environment. The action still authenticates and verifies within its own step, and later steps use the `cli-path` and `oidc-token` outputs. Use this when other steps in the job must not see the credential, or when the job tests or builds another copy of the CLI:
+
+```yaml
+- uses: cloudsmith-io/cloudsmith-cli-action@v3
+  id: cloudsmith
+  with:
+    oidc-namespace: your-org
+    oidc-service-slug: your-service-account
+    export-auth-token: "true"
+    configure-environment: "false"
+
+- name: Install dependencies from Cloudsmith
+  env:
+    PIP_INDEX_URL: https://token:${{ steps.cloudsmith.outputs.oidc-token }}@dl.cloudsmith.io/basic/your-org/your-repo/python/simple/
+  run: pip install -r requirements.txt
+```
 
 | Input | Environment variable |
 | --- | --- |

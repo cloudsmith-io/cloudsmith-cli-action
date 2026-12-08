@@ -7,6 +7,9 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 ---
+### Added
+
+- The `configure-environment` input. Set it to `false` to keep the CLI off `PATH` and the `CLOUDSMITH_*` variables out of the job environment. The results are then step outputs only.
 
 ## [3.4.1] - 2026-12-04
 ---

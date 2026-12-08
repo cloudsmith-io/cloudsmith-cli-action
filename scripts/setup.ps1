@@ -15,7 +15,9 @@ function Write-JobEnvironment {
   if ($Value.Contains("`n") -or $Value.Contains("`r")) {
     throw "$Name must not contain a newline"
   }
-  Add-GitHubLine -Path $env:GITHUB_ENV -Line "$Name=$Value"
+  if ($configureEnvironment -eq 'true') {
+    Add-GitHubLine -Path $env:GITHUB_ENV -Line "$Name=$Value"
+  }
   Set-Item -Path "Env:$Name" -Value $Value
 }
 
@@ -60,6 +62,11 @@ $oidcAuthOnly = ([string]$env:INPUT_OIDC_AUTH_ONLY).ToLowerInvariant()
 if ($oidcAuthOnly -notin @('true', 'false')) {
   throw "oidc-auth-only must be true or false"
 }
+$configureEnvironment = ([string]$env:INPUT_CONFIGURE_ENVIRONMENT).ToLowerInvariant()
+if ($configureEnvironment -notin @('true', 'false')) {
+  throw "configure-environment must be true or false"
+}
+
 if ($oidcAuthOnly -eq 'true') {
   Write-Host "::warning::The 'oidc-auth-only' input is deprecated; use 'export-auth-token'. Both resolve credentials through 'cloudsmith credential-helper generic'."
   $exportAuthToken = 'true'
@@ -118,7 +125,9 @@ if (-not (Test-Path -LiteralPath $executable -PathType Leaf)) {
   throw "Cloudsmith executable was not installed at $executable"
 }
 
-Add-GitHubLine -Path $env:GITHUB_PATH -Line $binDirectory
+if ($configureEnvironment -eq 'true') {
+  Add-GitHubLine -Path $env:GITHUB_PATH -Line $binDirectory
+}
 $env:PATH = "$binDirectory;$env:PATH"
 
 if ($hasApiKey) {
