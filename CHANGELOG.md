@@ -8,6 +8,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ## [Unreleased]
 ---
 
+## [3.5.1] - 2026-12-10
+---
+### Changed
+
+- Pin the default `cli-version` to Cloudsmith CLI 1.32.3.
+
 ## [3.5.0] - 2026-12-09
 ---
 ### Added
