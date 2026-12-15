@@ -36,19 +36,7 @@ jobs:
 
       - name: Read the newest CHANGELOG version
         id: version
-        run: |
-          set -euo pipefail
-          version="$(sed -n 's/^## \[\([0-9]*\.[0-9]*\.[0-9]*\)\].*/\1/p' CHANGELOG.md | head -n 1)"
-          test -n "$version"
-          tag="v$version"
-          echo "tag=$tag" >> "$GITHUB_OUTPUT"
-          status=0
-          git ls-remote --exit-code --tags origin "refs/tags/$tag" > /dev/null || status=$?
-          case "$status" in
-            0) echo "$tag is already released"; echo "released=true" >> "$GITHUB_OUTPUT" ;;
-            2) echo "$tag is not released yet"; echo "released=false" >> "$GITHUB_OUTPUT" ;;
-            *) exit "$status" ;;
-          esac
+        run: bash scripts/release-version.sh
 
   test:
     name: Test
@@ -75,44 +63,8 @@ jobs:
         with:
           persist-credentials: false
 
-      - name: Create GitHub release
+      - name: Publish and verify the release before moving the major tag
         env:
           GH_TOKEN: ${{ github.token }}
           TAG: ${{ needs.version.outputs.tag }}
-        run: |
-          gh release view "$TAG" > /dev/null 2>&1 \
-            || gh release create "$TAG" --title "Release $TAG" --target "$GITHUB_SHA"
-
-      - name: Verify the release attestation against the tested commit
-        env:
-          GH_TOKEN: ${{ github.token }}
-          TAG: ${{ needs.version.outputs.tag }}
-        run: |
-          set -euo pipefail
-          # GitHub can take a moment to publish the attestation for a new immutable release.
-          for attempt in 1 2 3 4 5 6; do
-            if sha=$(gh release verify "$TAG" --repo "$GITHUB_REPOSITORY" --format json \
-              --jq '.verificationResult.statement.subject[] | .digest.sha1 // empty'); then
-              if [ "$sha" != "$GITHUB_SHA" ]; then
-                echo "::error::Release $TAG does not match the tested commit $GITHUB_SHA"
-                exit 1
-              fi
-              echo "Verified $TAG at $sha"
-              exit 0
-            fi
-            if [ "$attempt" -lt 6 ]; then sleep 10; fi
-          done
-          echo "::error::Could not verify $TAG. The floating major tag is unchanged."
-          exit 1
-
-      - name: Update floating major tag
-        env:
-          GH_TOKEN: ${{ github.token }}
-          TAG: ${{ needs.version.outputs.tag }}
-        run: |
-          major="${TAG%%.*}"
-          echo "Pointing $major at $TAG ($GITHUB_SHA)"
-          gh api --method PATCH "repos/$GITHUB_REPOSITORY/git/refs/tags/$major" \
-            -f "sha=$GITHUB_SHA" -F "force=true" \
-            || gh api --method POST "repos/$GITHUB_REPOSITORY/git/refs" \
-              -f "ref=refs/tags/$major" -f "sha=$GITHUB_SHA"
+        run: bash scripts/publish-release.sh

@@ -23,6 +23,7 @@ Thank you for considering contributing to the Cloudsmith CLI Setup action!
    pwsh -Command "Invoke-ScriptAnalyzer -Path scripts/setup.ps1 -Settings PSGallery -EnableExit"
    bash scripts/test-setup.sh
    bash scripts/test-bump-cli-version.sh
+   bash scripts/test-publish-release.sh
    pwsh -NoProfile -File scripts/test-setup.ps1
    ```
 
