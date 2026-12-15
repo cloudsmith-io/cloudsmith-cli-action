@@ -33,7 +33,14 @@ Thank you for considering contributing to the Cloudsmith CLI Setup action!
 The `Release` workflow runs when `CHANGELOG.md` changes on `master`. If the
 newest version in `CHANGELOG.md` has no tag, the workflow runs the test
 matrix. When the tests pass, it creates the tag and the GitHub release. It
-also moves the floating major tag, for example `v3`, to the new release.
+verifies GitHub's signed release attestation against the tested commit
+before moving the floating major tag, for example `v3`, to the new release.
+
+Keep [immutable releases](https://docs.github.com/en/code-security/concepts/supply-chain-security/immutable-releases)
+enabled. Only full version tags should have a GitHub release. If verification
+fails, the major tag stays in place. Check the version tag and attestation
+before rerunning the failed job on the original run. A new workflow run
+skips versions that already have a tag.
 
 To release action changes, add a version section to `CHANGELOG.md` in a pull
 request. Use a minor or major version as Semantic Versioning requires.
