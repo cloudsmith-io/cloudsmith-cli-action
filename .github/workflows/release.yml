@@ -49,9 +49,17 @@ jobs:
     secrets:
       CLOUDSMITH_API_KEY: ${{ secrets.CLOUDSMITH_API_KEY }}
 
+  provenance:
+    needs: test
+    permissions:
+      contents: read
+      attestations: write
+      id-token: write
+    uses: ./.github/workflows/provenance.yml
+
   release:
     name: Create release and move major tag
-    needs: [version, test]
+    needs: [version, test, provenance]
     permissions:
       contents: write # create the release and move the major tag
       attestations: read # verify GitHub’s signed release attestation
@@ -62,6 +70,15 @@ jobs:
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
+
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: provenance
+          path: proof
+      - name: Verify the signed action files at the tested commit
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: bash scripts/verify-provenance.sh
 
       - name: Publish and verify the release before moving the major tag
         env:

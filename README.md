@@ -251,6 +251,24 @@ gh release verify "$TAG" --repo cloudsmith-io/cloudsmith-cli-action
 
 The attestation binds the version tag to the action's Git commit. The floating `v3` tag follows verified releases. Pin the full commit SHA in `uses:` to keep a workflow on one revision. The installer separately checks the SHA-256 digest of the downloaded Cloudsmith CLI archive.
 
+The release workflow signs the composite action and its runtime files on `master` before it creates the tag. Releases with this proof include `attestation.json`. To check a release, set `COMMIT` to its full commit SHA, check out that commit and download the bundle into the checkout. Then check that the bundle signs each runtime file under its own name.
+
+```bash
+(
+  set -euo pipefail
+  for file in action.yml scripts/setup.sh scripts/setup.ps1 installer/install.sh \
+    installer/install.ps1 installer/VERSION installer/SHA256SUMS; do
+    subjects="$(gh attestation verify "$file" --bundle attestation.json \
+      --repo cloudsmith-io/cloudsmith-cli-action --deny-self-hosted-runners \
+      --signer-workflow cloudsmith-io/cloudsmith-cli-action/.github/workflows/provenance.yml \
+      --signer-digest "$COMMIT" --source-digest "$COMMIT" --source-ref refs/heads/master \
+      --format json --jq '.[].verificationResult.statement.subject[] | .digest.sha256 + "  " + .name')"
+    grep -Fxq "$(shasum -a 256 "$file" | cut -d' ' -f1)  ${file##*/}" <<<"$subjects"
+  done
+  echo "All runtime files verified"
+)
+```
+
 ## Contributing
 
 See the [contribution guide](CONTRIBUTION.md) for the repository layout, local validation commands, and pull request process.
