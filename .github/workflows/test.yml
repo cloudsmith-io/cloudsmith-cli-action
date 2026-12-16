@@ -44,6 +44,7 @@ jobs:
           shellcheck --severity=style scripts/bump-cli-version.sh
           shellcheck --severity=style scripts/test-bump-cli-version.sh
           shellcheck --severity=style scripts/release-version.sh scripts/publish-release.sh scripts/test-publish-release.sh
+          shellcheck --severity=style scripts/verify-provenance.sh scripts/test-verify-provenance.sh
           shellcheck --shell=sh --severity=style installer/install.sh
 
   lint-powershell:
@@ -111,6 +112,10 @@ jobs:
       - name: Test release verification
         if: runner.os != 'Windows'
         run: bash scripts/test-publish-release.sh
+
+      - name: Test provenance verification
+        if: runner.os != 'Windows'
+        run: bash scripts/test-verify-provenance.sh
 
       - name: Test PowerShell setup
         if: runner.os == 'Windows'

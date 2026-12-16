@@ -3,7 +3,7 @@ set -euo pipefail
 
 # A rerun may already have published the immutable release.
 if ! gh release view "$TAG" --repo "$GITHUB_REPOSITORY" >/dev/null 2>&1; then
-  gh release create "$TAG" --repo "$GITHUB_REPOSITORY" --title "Release $TAG" --target "$GITHUB_SHA"
+  gh release create "$TAG" proof/attestation.json --repo "$GITHUB_REPOSITORY" --title "Release $TAG" --target "$GITHUB_SHA"
 fi
 
 if ! sha=$(gh release verify "$TAG" --repo "$GITHUB_REPOSITORY" --format json \
