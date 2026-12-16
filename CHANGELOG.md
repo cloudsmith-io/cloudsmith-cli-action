@@ -8,6 +8,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ## [Unreleased]
 ---
 
+## [3.6.0] - 2026-12-16
+---
+### Added
+
+- Sign SLSA build provenance for the action files of each release. The release includes the `attestation.json` bundle. See [Verify an action release](README.md#verify-an-action-release).
+
 ## [3.5.1] - 2026-12-10
 ---
 ### Changed
