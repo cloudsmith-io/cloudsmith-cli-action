@@ -36,19 +36,7 @@ jobs:
 
       - name: Read the newest CHANGELOG version
         id: version
-        run: |
-          set -euo pipefail
-          version="$(sed -n 's/^## \[\([0-9]*\.[0-9]*\.[0-9]*\)\].*/\1/p' CHANGELOG.md | head -n 1)"
-          test -n "$version"
-          tag="v$version"
-          echo "tag=$tag" >> "$GITHUB_OUTPUT"
-          status=0
-          git ls-remote --exit-code --tags origin "refs/tags/$tag" > /dev/null || status=$?
-          case "$status" in
-            0) echo "$tag is already released"; echo "released=true" >> "$GITHUB_OUTPUT" ;;
-            2) echo "$tag is not released yet"; echo "released=false" >> "$GITHUB_OUTPUT" ;;
-            *) exit "$status" ;;
-          esac
+        run: bash scripts/release-version.sh
 
   test:
     name: Test
@@ -66,6 +54,7 @@ jobs:
     needs: [version, test]
     permissions:
       contents: write # create the release and move the major tag
+      attestations: read # verify GitHub’s signed release attestation
     runs-on: ubuntu-latest
     timeout-minutes: 10
     steps:
@@ -74,22 +63,8 @@ jobs:
         with:
           persist-credentials: false
 
-      - name: Create GitHub release
+      - name: Publish and verify the release before moving the major tag
         env:
           GH_TOKEN: ${{ github.token }}
           TAG: ${{ needs.version.outputs.tag }}
-        run: |
-          gh release view "$TAG" > /dev/null 2>&1 \
-            || gh release create "$TAG" --title "Release $TAG" --target "$GITHUB_SHA"
-
-      - name: Update floating major tag
-        env:
-          GH_TOKEN: ${{ github.token }}
-          TAG: ${{ needs.version.outputs.tag }}
-        run: |
-          major="${TAG%%.*}"
-          echo "Pointing $major at $TAG ($GITHUB_SHA)"
-          gh api --method PATCH "repos/$GITHUB_REPOSITORY/git/refs/tags/$major" \
-            -f "sha=$GITHUB_SHA" -F "force=true" \
-            || gh api --method POST "repos/$GITHUB_REPOSITORY/git/refs" \
-              -f "ref=refs/tags/$major" -f "sha=$GITHUB_SHA"
+        run: bash scripts/publish-release.sh

@@ -241,6 +241,16 @@ The action no longer writes a configuration file. Values supplied through `api-h
 
 </details>
 
+## Verify an action release
+
+For a release marked **Immutable** on [GitHub](https://github.com/cloudsmith-io/cloudsmith-cli-action/releases), set `TAG` to its full version tag and verify the signed release with the [GitHub CLI](https://cli.github.com/manual/gh_release_verify).
+
+```bash
+gh release verify "$TAG" --repo cloudsmith-io/cloudsmith-cli-action
+```
+
+The attestation binds the version tag to the action's Git commit. The floating `v3` tag follows verified releases. Pin the full commit SHA in `uses:` to keep a workflow on one revision. The installer separately checks the SHA-256 digest of the downloaded Cloudsmith CLI archive.
+
 ## Contributing
 
 See the [contribution guide](CONTRIBUTION.md) for the repository layout, local validation commands, and pull request process.
